@@ -1,0 +1,42 @@
+# /btw for Pi Roam
+
+Ask a side question without interrupting the chat you are in. Type `/btw why did we pick Postgres?` and a small chat
+opens beside your thread. It knows everything the thread knows so far, takes follow-ups, and never writes back to it.
+
+![An aside open beside a session's chat](docs/aside.png)
+
+## Install
+
+On Pi's Plugins page, choose **Add plugin** and enter:
+
+```text
+git:github.com/codyde/pi-roam-btw
+```
+
+Or from a terminal: `pi-roam plugin install git:github.com/codyde/pi-roam-btw`. It needs Pi Roam 1.12 or newer.
+
+## Use
+
+- `/btw <question>` opens a new aside, also while the agent is working.
+- `/btw` alone brings back the last aside of the thread.
+
+An aside has the same tools as your thread's agent. It is told to change nothing unless you ask, but that is an
+instruction, not a lock. How it works, its rules and its limits: [btw/README.md](btw/README.md).
+
+## Develop
+
+Needs Node 26.15.1 or newer, and Chrome or Chromium for the page tests.
+
+```sh
+npm install --ignore-scripts
+npm run check
+npm test
+npm run test:page
+```
+
+To run your copy, install the folder instead (`pi-roam plugin install ~/code/pi-roam-btw`) and press **Apply** on the
+Plugins page after each edit.
+
+## License
+
+MIT
