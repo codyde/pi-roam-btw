@@ -7,14 +7,17 @@ opens beside your thread. It knows everything the thread knows so far, takes fol
 
 ## Install
 
-On Pi's Plugins page, choose **Add plugin** and enter:
+From a terminal, while your Pi is running:
 
-```text
-npm:@codyde/pi-roam-btw
+```sh
+pi-roam plugin install git:github.com/codyde/pi-roam-btw
 ```
 
-Or from a terminal: `pi-roam plugin install npm:@codyde/pi-roam-btw`. To follow the repository instead of the releases, use
-`git:github.com/codyde/pi-roam-btw`. It needs Pi Roam 1.12 or newer.
+Or on Pi's Plugins page, choose **Add plugin** and enter `git:github.com/codyde/pi-roam-btw`. It needs Pi Roam 1.12 or
+newer.
+
+It is on npm too, as `npm:@codyde/pi-roam-btw`. That takes a Pi running on a Node that comes with npm: the Mac app's
+doesn't, and says "npm isn't available to this Pi". Use the `git:` source there.
 
 ## Use
 
