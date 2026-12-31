@@ -5,7 +5,13 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT as context,
+	type SessionId,
+	Workspace,
+	type WorkspaceId,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
 import type { ModelId } from "@earendil-works/pi-roam/v1/providers";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -24,6 +30,8 @@ import {
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
 
+import { SubchatStore } from "../own.server.ts";
+
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 /** The thread's composer, outside any aside. */
@@ -39,7 +47,9 @@ const SCRIPT = [
 	"Yes, SQLite would do for a single writer.",
 ];
 
-async function onSession(viewport: Viewport, run: (page: OpenedPage, browser: Browser) => Promise<void>) {
+type OnSession = OpenedPage & { readonly pi: WorkspaceId; readonly session: WorkspaceId; readonly address: string };
+
+async function onSession(viewport: Viewport, run: (page: OnSession, browser: Browser) => Promise<void>) {
 	const page = await openPage({ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport }, context);
 	try {
 		const { server } = page;
@@ -59,12 +69,13 @@ async function onSession(viewport: Viewport, run: (page: OpenedPage, browser: Br
 			);
 			return workspace as WorkspaceId;
 		}, context);
-		await page.open(targetPath([pi, session], { kind: "workspace", workspace: session }));
+		const path = targetPath([pi, session], { kind: "workspace", workspace: session });
+		await page.open(path);
 		await page.browser.wait(`${THREAD} !== undefined`);
 		await page.browser.type(FIELD, "Which database did we pick?");
 		await sendFrom(page.browser, viewport);
 		await page.browser.wait(`document.body.innerText.includes("on Railway")`);
-		await run(page, page.browser);
+		await run({ ...page, pi, session, address: `${page.origin}${path}` }, page.browser);
 	} finally {
 		await page.close(context);
 	}
@@ -76,7 +87,7 @@ function sendFrom(browser: Browser, { phone }: Viewport): Promise<void> {
 }
 
 it("opens an aside beside the chat, answers there and leaves the chat alone", { skip: BROWSER_SKIP }, async () => {
-	await onSession(DESKTOP, async (_page, browser) => {
+	await onSession(DESKTOP, async (page, browser) => {
 		await browser.type(FIELD, "/bt");
 		await browser.wait(`document.body.innerText.includes("without interrupting this chat")`);
 		await browser.screenshot(join(SHOTS, "btw-list.png"));
@@ -110,17 +121,69 @@ it("opens an aside beside the chat, answers there and leaves the chat alone", { 
 		await browser.enter();
 		await browser.wait(`${THREAD}.innerText.trim() === ""`);
 		assert.equal(await browser.evaluate<number>(`document.querySelectorAll("[data-btw-pane]").length`), 1);
+		// The aside is listed below its session in the sidebar, once, and marked as the one shown.
+		const listed = (session: string) =>
+			`[...document.querySelectorAll('[data-coding-item="${session}"] [data-btw-subchat]')]`;
+		const rows = listed(page.session);
+		await browser.wait(`${rows}.length === 1`);
+		assert.equal(await browser.evaluate<string>(`${rows}[0].innerText.trim()`), "why that one?");
+		await browser.wait(`${rows}[0].querySelector("[aria-current]") !== null`);
+		await browser.screenshot(join(SHOTS, "btw-sidebar.png"));
+		// Closed, its row opens it again.
+		await browser.open(page.address);
+		await browser.wait(`${rows}.length === 1`);
+		await browser.click("[data-btw-subchat] a");
+		await browser.wait(`(${PANE_TEXT}).includes("single writer")`);
 		// A page load comes back with the aside whole.
 		await browser.reload();
 		await browser.wait(`(${PANE_TEXT}).includes("single writer") && (${PANE_TEXT}).includes("why that one?")`);
+		// A pinned session keeps its side chats below it.
+		await browser.click(`[data-coding-item="${page.session}"] [data-coding-more]`);
+		await browser.wait(`document.querySelector('[data-coding-action="pi.coding.pin"]') !== null`);
+		await browser.click(`[data-coding-action="pi.coding.pin"]`);
+		await browser.wait(`document.querySelector("[data-coding-pinned-item] [data-btw-subchat]") !== null`);
+		await browser.screenshot(join(SHOTS, "btw-pinned.png"));
+		await browser.click(`[data-coding-pinned-item] [data-coding-more]`);
+		await browser.wait(`document.querySelector('[data-coding-action="pi.coding.unpin"]') !== null`);
+		await browser.click(`[data-coding-action="pi.coding.unpin"]`);
+		await browser.wait(`${rows}.length === 1`);
+		// Taken off the sidebar, the aside itself stays, and `/btw` lists it again.
+		await browser.click("[data-btw-subchat] button");
+		await browser.wait(`${rows}.length === 0`);
+		await browser.type(FIELD, "/btw ");
+		await browser.enter();
+		await browser.wait(`${rows}.length === 1`);
+		assert.equal(await browser.evaluate<string>(`${rows}[0].innerText.trim()`), "why that one?");
+		// A session deleted for good takes its rows along.
+		await page.server.host.root(async (ctx) => {
+			await (await ctx.get(Things, {})).pi({}, ctx);
+			const store = await ctx.get(SubchatStore, {});
+			const session = page.session as SessionId;
+			assert.equal((await store.rows.ofSession.page({ session }, 10, ctx)).items.length, 1);
+			const parent = withTicks(await ctx.get(Workspace, { workspace: page.pi }), "move");
+			await parent?.removeWorkspace({ workspace: session }, ctx);
+			for (;;) {
+				if ((await store.rows.ofSession.page({ session }, 10, ctx)).items.length === 0) break;
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+		}, context);
 	});
 });
 
 it("opens from the Send button on a phone", { skip: BROWSER_SKIP }, async () => {
-	await onSession(PHONE, async (_page, browser) => {
+	await onSession(PHONE, async (page, browser) => {
 		await browser.type(FIELD, "/btw why that one?");
 		await sendFrom(browser, PHONE);
 		await browser.wait(`(${PANE_TEXT}).includes("For its JSON columns")`);
 		await browser.screenshot(join(SHOTS, "btw-phone.png"));
+		// From the sidebar's drawer, its row shows it and closes the drawer.
+		await browser.open(page.address);
+		await browser.wait(`${THREAD} !== undefined`);
+		await browser.click("[data-coding-rail-open]");
+		await browser.wait(`document.querySelector("[data-btw-subchat]") !== null`);
+		await browser.settled("[data-btw-subchat]");
+		await browser.screenshot(join(SHOTS, "btw-phone-sidebar.png"));
+		await browser.click("[data-btw-subchat] a");
+		await browser.wait(`(${PANE_TEXT}).includes("For its JSON columns")`);
 	});
 });

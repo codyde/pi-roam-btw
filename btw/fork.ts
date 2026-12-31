@@ -14,8 +14,10 @@ import {
 	ToolResultEntry,
 	type Tx,
 } from "@earendil-works/pi-roam/v1/worker";
+import { titleOf } from "./command.ts";
 import type { Aside } from "./contract.ts";
 import { btwPlugin } from "./plugin.ts";
+import { rowsOf } from "./rows.ts";
 
 /** An aside's owner: done at once, it stays while the conversation it owns has work. */
 export const AsideAnchor = defineTask<null, { phase: "done" }, null>({
@@ -81,6 +83,19 @@ export function latestAside(durable: Harness, from: ConversationKey, context: Co
 			page = await tx.scanConversations(query, PAGE, page.next);
 		}
 	}, context);
+}
+
+/** The question `aside` started with, as its title; empty before it has one. */
+export async function firstQuestion(durable: Harness, aside: Aside, context: Context): Promise<string> {
+	const conversation = await durable.conversation(conversationId(aside.conversation), context);
+	const page = await conversation?.entries(
+		{ order: "ascending", minEntryId: (aside.after + 1) as EntryId },
+		PAGE,
+		undefined,
+		context,
+	);
+	const first = rowsOf(page?.items ?? [], aside.after).find(({ kind }) => kind === "question");
+	return first?.kind === "question" ? titleOf(first.text) : "";
 }
 
 /**

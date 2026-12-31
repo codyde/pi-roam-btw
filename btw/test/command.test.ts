@@ -1,7 +1,7 @@
 // Reading `/btw` out of a composer's value.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { asked } from "../command.ts";
+import { asked, titleOf } from "../command.ts";
 
 it("takes the words after the command, and nothing that isn't the command", () => {
 	assert.deepEqual(asked(["/btw why Postgres?"]), { kind: "ask", parts: ["why Postgres?"] });
@@ -23,4 +23,10 @@ it("keeps mentions, unfolds pastes and quotes, and waits for uploads", () => {
 		parts: ["\n\n> a\n> b\n\n"],
 	});
 	assert.deepEqual(asked(["/btw ", { kind: "upload", id: "4", label: "x.png" }]), { kind: "uploading" });
+});
+
+it("titles an aside by its question's first line", () => {
+	assert.equal(titleOf("  why?\nmore  "), "why?");
+	assert.equal(titleOf(" \n "), "");
+	assert.equal(titleOf("x".repeat(200)).length, 120);
 });

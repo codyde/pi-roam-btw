@@ -19,6 +19,7 @@ Or from a terminal: `pi-roam plugin install git:github.com/codyde/pi-roam-btw`. 
 
 - `/btw <question>` opens a new aside, also while the agent is working.
 - `/btw` alone brings back the last aside of the thread.
+- Side chats are listed below their session in the sidebar.
 
 An aside has the same tools as your thread's agent. It is told to change nothing unless you ask, but that is an
 instruction, not a lock. How it works, its rules and its limits: [btw/README.md](btw/README.md).

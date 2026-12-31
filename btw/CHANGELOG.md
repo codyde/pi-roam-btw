@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.0]
+
+- Side chats show below their session in the sidebar. A click opens one; × takes it off the list without deleting it.
+
 ## [0.1.1]
 
 - The plugin's id is now `codyde.btw` (it was `dearkland.btw`). Asides opened with 0.1.0 can't be reopened.

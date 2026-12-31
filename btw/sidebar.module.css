@@ -1,0 +1,107 @@
+/* On the rail's own measures (`--rail-row-start`, `--rail-step`, `--rail-depth`), so a side chat stands a step in
+ * from its session's name, at any depth. The one shown has no fill: its session's row, right above, has it. */
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline-end: var(--rail-row-end, 8px);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.link,
+.more {
+	flex: 1;
+	min-inline-size: 0;
+	padding-inline-start: calc(
+		var(--rail-row-start, 8px) +
+		var(--rail-depth, 0) *
+		var(--rail-step, 0px) +
+		var(--semantic-dimension-space-gap-medium)
+	);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.link {
+	display: flex;
+	align-items: center;
+	align-self: stretch;
+	gap: var(--semantic-dimension-space-gap-small);
+	border-radius: inherit;
+	text-decoration: none;
+}
+
+.link > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.link[aria-current] {
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.link:focus-visible,
+.more:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+}
+
+.hide {
+	flex: none;
+}
+
+/* "Show all" stands under the titles. */
+.more {
+	min-block-size: var(--semantic-dimension-size-small);
+	border: 0;
+	background: transparent;
+	text-align: start;
+	cursor: pointer;
+}
+
+.more::before {
+	content: "";
+	display: inline-block;
+	inline-size: calc(16px + var(--semantic-dimension-space-gap-small));
+}
+
+@media (hover: hover) {
+	.row:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+
+	.more:hover {
+		color: var(--semantic-color-text-primary);
+	}
+
+	.row:not(:hover, :focus-within) .hide {
+		opacity: 0;
+	}
+}
+
+@media (width < 48rem) {
+	.row,
+	.more {
+		min-block-size: var(--semantic-dimension-size-large);
+	}
+
+	.link {
+		font: var(--semantic-typography-ui-primary);
+	}
+}

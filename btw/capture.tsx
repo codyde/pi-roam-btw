@@ -22,7 +22,7 @@ import {
 	useSessionSide,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { asked, COMMAND } from "./command.ts";
+import { asked, COMMAND, titleOf, wordsOf } from "./command.ts";
 import { Asides } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { AsidePane, FirstQuestion } from "./own.web.ts";
@@ -90,7 +90,9 @@ function Capture({ where }: ComposerButtonProps) {
 		setProblem(undefined);
 		const { parts } = question;
 		void run((ctx) =>
-			parts.length === 0 ? send.latest({ conversation }, ctx) : send.start({ conversation }, ctx),
+			parts.length === 0
+				? send.latest({ conversation }, ctx)
+				: send.start({ conversation, title: titleOf(wordsOf(parts)) }, ctx),
 		).then((result) => {
 			// The text stays in the field until its aside is there, so a refusal loses nothing.
 			if (result.kind === "busy") return;

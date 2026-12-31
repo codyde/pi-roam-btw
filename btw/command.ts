@@ -4,8 +4,16 @@
 import type { JsonValue } from "@earendil-works/pi-roam/v1";
 import type { MentionPart } from "@earendil-works/pi-roam/v1/mentions";
 
+import { TITLE_MAX } from "./contract.ts";
+
 /** One part of a question, as a send carries it: words or a mention, whose subject is JSON. */
 export type QuestionPart = string | (Omit<MentionPart, "subject"> & { readonly subject: JsonValue });
+
+/** A title for an aside asked with `text`: its first line, cut short. */
+export function titleOf(text: string): string {
+	const line = text.trim().split("\n")[0]?.trim() ?? "";
+	return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1).trimEnd()}…` : line;
+}
 
 /** The command as typed. */
 export const COMMAND = "btw";

@@ -18,6 +18,11 @@ export const messages = btwPlugin.messages({
 		usedTools: (names: string) => `Used ${names}`,
 		stopped: "Stopped.",
 		failed: "The answer failed.",
+		sideChats: "Side chats",
+		untitled: "Side chat",
+		hide: (title: string) => `Take “${title}” off the sidebar`,
+		showAll: (count: number) => `Show all ${count}`,
+		showFewer: "Show fewer",
 		unavailable: "This aside isn't available.",
 	},
 });
