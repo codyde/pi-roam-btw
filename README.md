@@ -10,14 +10,14 @@ opens beside your thread. It knows everything the thread knows so far, takes fol
 From a terminal, while your Pi is running:
 
 ```sh
-pi-roam plugin install git:github.com/codyde/pi-roam-btw
+pi-roam plugin install git:github.com/codyde/pi-roam-btw@release
 ```
 
-Or on Pi's Plugins page, choose **Add plugin** and enter `git:github.com/codyde/pi-roam-btw`. It needs Pi Roam 1.12 or
+Or on Pi's Plugins page, choose **Add plugin** and enter `git:github.com/codyde/pi-roam-btw@release`. It needs Pi Roam 1.12 or
 newer.
 
-It is on npm too, as `npm:@codyde/pi-roam-btw`. That takes a Pi running on a Node that comes with npm: the Mac app's
-doesn't, and says "npm isn't available to this Pi". Use the `git:` source there.
+That works in the Pi Roam Mac app as it is, without npm. It is on npm too, as `npm:@codyde/pi-roam-btw`, for a Pi that
+runs on a Node with npm; the Mac app has none, and says "npm isn't available to this Pi".
 
 ## Use
 
