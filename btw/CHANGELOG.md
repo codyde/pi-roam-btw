@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.1]
+
+- Corrected install instructions: the `git:` source works on every Pi, the npm one not on the Mac app.
+
 ## [0.3.0]
 
 - `/fork-btw [name]` turns a side chat into a session of its own, with its whole history.
