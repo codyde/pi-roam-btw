@@ -4,7 +4,7 @@ import { plugin } from "@earendil-works/pi-roam/v1/web";
 import type { QuestionPart } from "./command.ts";
 import type { Aside } from "./contract.ts";
 
-const btwWeb = plugin("dearkland.btw");
+const btwWeb = plugin("codyde.btw");
 
 /** An aside's tab beside the chat, a tab per aside. */
 export const AsidePane = btwWeb.sidePart<Aside>("pane");
