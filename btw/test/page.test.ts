@@ -49,7 +49,11 @@ const SCRIPT = [
 
 type OnSession = OpenedPage & { readonly pi: WorkspaceId; readonly session: WorkspaceId; readonly address: string };
 
-async function onSession(viewport: Viewport, run: (page: OnSession, browser: Browser) => Promise<void>) {
+async function onSession(
+	viewport: Viewport,
+	run: (page: OnSession, browser: Browser) => Promise<void>,
+	input: { readonly shared?: boolean } = {},
+) {
 	const page = await openPage({ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport }, context);
 	try {
 		const { server } = page;
@@ -62,7 +66,7 @@ async function onSession(viewport: Viewport, run: (page: OnSession, browser: Bro
 				{
 					workspace: pi,
 					name: "Pick a database",
-					input: { model: { provider, model: "faux-1" as ModelId, thinking: "off" }, location: null },
+					input: { model: { provider, model: "faux-1" as ModelId, thinking: "off" }, location: null, ...input },
 					by: { kind: "person", person: page.as.person },
 				},
 				ctx,
@@ -186,4 +190,61 @@ it("opens from the Send button on a phone", { skip: BROWSER_SKIP }, async () => 
 		await browser.click("[data-btw-subchat] a");
 		await browser.wait(`(${PANE_TEXT}).includes("For its JSON columns")`);
 	});
+});
+
+/** The sessions in the sidebar, by name. */
+const SESSIONS = `[...document.querySelectorAll('[data-coding-item-of="session"] [data-coding-row-name]')].map((el) => el.textContent)`;
+
+it("makes an aside a session of its own, from the chat and from the aside", { skip: BROWSER_SKIP }, async () => {
+	await onSession(
+		DESKTOP,
+		async (page, browser) => {
+			// Without an aside it says so and keeps the text.
+			await browser.type(FIELD, "/fork-btw ");
+			await browser.enter();
+			await browser.wait(`document.body.innerText.includes("There is no side chat here yet")`);
+			assert.match(await browser.evaluate<string>(`${THREAD}.innerText`), /fork-btw/);
+			await browser.evaluate(
+				`(${THREAD}.focus(), document.execCommand("selectAll"), document.execCommand("delete"))`,
+			);
+			await browser.type(FIELD, "/btw why that one?");
+			await browser.enter();
+			await browser.wait(`(${PANE_TEXT}).includes("For its JSON columns")`);
+			await browser.type(FIELD, "/fork-btw ");
+			await browser.enter();
+			// The new session opens, named after the question, with the whole history and where it came from.
+			await browser.wait(`(${SESSIONS}).includes("why that one?")`);
+			await browser.wait(`document.body.innerText.includes("Forked from Pick a database")`);
+			assert.notEqual(await browser.evaluate<string>("location.pathname"), page.address.slice(page.origin.length));
+			const shown = await browser.evaluate<string>("document.body.innerText");
+			for (const known of [/Which database did we pick/, /on Railway/, /why that one\?/, /JSON columns/])
+				assert.match(shown, known);
+			assert.match(shown, /Forked from Pick a database/);
+			assert.doesNotMatch(shown, /<aside>|<forked>/);
+			assert.equal(await browser.evaluate<number>(`document.querySelectorAll("[data-btw-subchat]").length`), 0);
+			await browser.screenshot(join(SHOTS, "btw-forked.png"));
+			// Private, as the session it came from.
+			const made = (await browser.evaluate<string>("location.pathname")).split("/").at(-1) as WorkspaceId;
+			await page.server.host.root(async (ctx) => {
+				for (const workspace of [page.session, made]) {
+					const info = (await ctx.get(Workspace, { workspace })).info.value;
+					assert.ok(info.present && info.private, `${info.name} is Private`);
+				}
+			}, context);
+			// It answers as any session.
+			await browser.type(FIELD, "Would SQLite do?");
+			await browser.enter();
+			await browser.wait(`document.body.innerText.includes("single writer")`);
+			// Back in the thread, the aside says what it became; from its own composer it takes a name.
+			await browser.open(page.address);
+			await browser.wait(`(${PANE_TEXT}).includes("Now a session of its own: why that one?")`);
+			await browser.screenshot(join(SHOTS, "btw-forked-aside.png"));
+			await browser.type(ASIDE, "/fork-btw Second try");
+			await browser.enter();
+			await browser.wait(`(${SESSIONS}).includes("Second try")`);
+			await browser.wait(`document.body.innerText.includes("Forked from Pick a database")`);
+			assert.equal((await browser.evaluate<string[]>(SESSIONS)).length, 3);
+		},
+		{ shared: false },
+	);
 });

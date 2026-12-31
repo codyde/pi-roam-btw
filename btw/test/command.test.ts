@@ -1,7 +1,7 @@
 // Reading `/btw` out of a composer's value.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { asked, titleOf } from "../command.ts";
+import { asked, forkAsked, titleOf } from "../command.ts";
 
 it("takes the words after the command, and nothing that isn't the command", () => {
 	assert.deepEqual(asked(["/btw why Postgres?"]), { kind: "ask", parts: ["why Postgres?"] });
@@ -29,4 +29,12 @@ it("titles an aside by its question's first line", () => {
 	assert.equal(titleOf("  why?\nmore  "), "why?");
 	assert.equal(titleOf(" \n "), "");
 	assert.equal(titleOf("x".repeat(200)).length, 120);
+});
+
+it("reads /fork-btw and the name after it", () => {
+	assert.equal(forkAsked("/fork-btw"), "");
+	assert.equal(forkAsked(" /fork-btw  Pick a\n database "), "Pick a database");
+	assert.equal(forkAsked(`/fork-btw ${"x".repeat(300)}`)?.length, 100);
+	for (const text of ["/fork-btwx", "/btw x", "say /fork-btw"]) assert.equal(forkAsked(text), undefined, text);
+	assert.equal(asked(["/fork-btw"]), undefined);
 });

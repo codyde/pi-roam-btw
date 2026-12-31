@@ -1,4 +1,4 @@
-// `/btw` in the composer: offered in the `/` list, and taken at the send. The composer has no hook on its send, so a
+// `/btw` and `/fork-btw` in the composer: offered in the `/` list, and taken at the send. The composer has no hook on its send, so a
 // part inside it, drawing nothing at rest, listens on the composer's own element before the composer does: the Send
 // and Queue keys, and a press of Send. A message that isn't the command goes on untouched.
 
@@ -21,9 +21,10 @@ import {
 	type TextSourceProps,
 	useSessionSide,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { asked, COMMAND, titleOf, wordsOf } from "./command.ts";
+import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import { asked, COMMAND, FORK_COMMAND, forkAsked, titleOf, wordsOf } from "./command.ts";
 import { Asides } from "./contract.ts";
+import { InAside, useForkOut } from "./fork-out.ts";
 import { messages } from "./messages.ts";
 import { AsidePane, FirstQuestion } from "./own.web.ts";
 import { btwPlugin } from "./plugin.ts";
@@ -49,17 +50,26 @@ export function btwCommand(self: FacetSelf): void {
 	});
 }
 
-/** `/btw` in the list, where a session's area can show an aside. */
+/** The commands in the list, where a session's area can show an aside. */
 function CommandSource({ query, where, report }: TextSourceProps) {
 	const { t } = useMessages(messages);
 	const side = useSessionSide();
 	const offered = side !== undefined && where.session !== undefined && where.conversation !== undefined;
+	const inAside = useContext(InAside);
 	const hint = t("hint");
+	const forkHint = t("forkHint");
 	useEffect(() => {
-		const score = rankLabel(query, COMMAND);
-		const items = offered && score > 0 ? [{ key: COMMAND, label: COMMAND, hint, score, insert: `/${COMMAND} ` }] : [];
+		const commands = [
+			// An aside has no asides of its own.
+			...(inAside ? [] : [{ command: COMMAND, hint }]),
+			{ command: FORK_COMMAND, hint: forkHint },
+		];
+		const items = commands.flatMap(({ command, hint }) => {
+			const score = offered ? rankLabel(query, command) : 0;
+			return score > 0 ? [{ key: command, label: command, hint, score, insert: `/${command} ` }] : [];
+		});
 		report({ query, items, done: true });
-	}, [query, report, offered, hint]);
+	}, [query, report, offered, inAside, hint, forkHint]);
 	return null;
 }
 
@@ -77,10 +87,29 @@ function Capture({ where }: ComposerButtonProps) {
 	const isQueue = useKeyMatch(QUEUE);
 	const mark = useRef<HTMLSpanElement>(null);
 
-	/** Takes the message when it is the command; whether it did. */
+	const fork = useForkOut(session);
+	const [forking, setForking] = useState(false);
+
+	/** Takes the message when it is one of the commands; whether it did. */
 	const take = useEffectEvent((prompt: HTMLElement): boolean => {
 		if (side === undefined || send === undefined || conversation === undefined) return false;
-		const question = asked(composer.getValue());
+		const value = composer.getValue();
+		const name = value.length === 1 && typeof value[0] === "string" ? forkAsked(value[0]) : undefined;
+		if (name !== undefined) {
+			if (pending) return true;
+			setProblem(undefined);
+			setForking(true);
+			void run(async (ctx) => {
+				const open = await fork(conversation, name, ctx);
+				clear(prompt);
+				open();
+			}).then((result) => {
+				setForking(false);
+				if (result.kind === "failed") setProblem(result.error);
+			});
+			return true;
+		}
+		const question = asked(value);
 		if (question === undefined) return false;
 		if (pending) return true;
 		if (question.kind === "uploading") {
@@ -139,7 +168,7 @@ function Capture({ where }: ComposerButtonProps) {
 	return (
 		<>
 			<span hidden ref={mark} />
-			{pending ? <Text data-btw-opening="">{t("opening")}</Text> : null}
+			{pending ? <Text data-btw-opening="">{t(forking ? "forking" : "opening")}</Text> : null}
 			{pending || problem === undefined ? null : <ErrorLine text={problem} />}
 		</>
 	);

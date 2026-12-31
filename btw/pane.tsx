@@ -16,20 +16,23 @@ import {
 	type RouteShape,
 	useAction,
 	useHeld,
+	useLinks,
 	useMessages,
 	usePageSlot,
 } from "@earendil-works/pi-roam/v1/web";
 import {
 	Composer,
 	type ComposerProps,
+	type EntryRendererProps,
 	type SidePartProps,
 	type SideTabNameProps,
 	TranscriptDock,
 	WorkingMark,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { wordsOf } from "./command.ts";
+import { forkAsked, wordsOf } from "./command.ts";
 import type { Aside } from "./contract.ts";
+import { InAside, useForkOut } from "./fork-out.ts";
 import { messages } from "./messages.ts";
 import { FirstQuestion } from "./own.web.ts";
 import styles from "./pane.module.css";
@@ -110,9 +113,15 @@ function Chat(props: {
 	const pending = first === undefined || placed ? undefined : wordsOf(first.parts);
 
 	const where = useMemo<MentionWhere>(() => ({ workspace: session, session, conversation }), [session, conversation]);
+	const fork = useForkOut(session);
 	const submit = useCallback<ComposerProps["send"]>(
-		async (parts, { whenBusy }, ctx) => send?.submit({ parts: [...parts], whenBusy, requestId: uuidv7() }, ctx),
-		[send],
+		async (parts, { whenBusy }, ctx) => {
+			const name = parts.every((part) => typeof part === "string") ? forkAsked(parts.join("")) : undefined;
+			// A refusal puts the text back with its words, as any send's.
+			if (name !== undefined) return (await fork(conversation, name, ctx))();
+			return send?.submit({ parts: [...parts], whenBusy, requestId: uuidv7() }, ctx);
+		},
+		[send, fork, conversation],
 	);
 	const list = useRef<HTMLDivElement>(null);
 	useStickToEnd(list, `${rows.length} ${queued.length} ${writing.length} ${busy} ${pending ?? ""}`);
@@ -148,14 +157,16 @@ function Chat(props: {
 			</div>
 			{send === undefined ? null : (
 				<TranscriptDock>
-					<Composer
-						draft={`${session}/${conversation}`}
-						placeholder={t("placeholder")}
-						send={submit}
-						slots={SLOTS}
-						stop={busy ? stop?.abort : undefined}
-						where={where}
-					/>
+					<InAside value={true}>
+						<Composer
+							draft={`${session}/${conversation}`}
+							placeholder={t("placeholder")}
+							send={submit}
+							slots={SLOTS}
+							stop={busy ? stop?.abort : undefined}
+							where={where}
+						/>
+					</InAside>
 				</TranscriptDock>
 			)}
 		</div>
@@ -175,7 +186,27 @@ function RowView({ row }: { readonly row: Row }) {
 			);
 		case "tools":
 			return <Text className={styles.about}>{t("usedTools", row.names.join(", "))}</Text>;
+		case "forked":
+			return <SessionLine name={row.name} session={row.session} text={t("forkedInto")} />;
 	}
+}
+
+/** The line a new session's transcript has where the copied history ends (`ForkedFrom`). */
+export function ForkedFromLine({ entry }: EntryRendererProps<{ session: string; name: string }>) {
+	const { t } = useMessages(messages);
+	return <SessionLine name={entry.data.name} session={entry.data.session} text={t("forkedFrom")} />;
+}
+
+/** `text`, then the session it names as a link. */
+function SessionLine(props: { readonly text: string; readonly session: string; readonly name: string }) {
+	const links = useLinks();
+	// Written by this plugin's own code, from a session's id.
+	const target = { kind: "workspace", workspace: props.session as SessionId } as const;
+	return (
+		<Text className={styles.about} data-btw-forked={props.session}>
+			{props.text} <a href={links.href(target)}>{props.name}</a>
+		</Text>
+	);
 }
 
 function Question({ text, pending = false }: { readonly text: string; readonly pending?: boolean }) {

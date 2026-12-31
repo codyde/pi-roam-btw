@@ -4,7 +4,7 @@
 import type { JsonValue } from "@earendil-works/pi-roam/v1";
 import type { MentionPart } from "@earendil-works/pi-roam/v1/mentions";
 
-import { TITLE_MAX } from "./contract.ts";
+import { NAME_MAX, TITLE_MAX } from "./contract.ts";
 
 /** One part of a question, as a send carries it: words or a mention, whose subject is JSON. */
 export type QuestionPart = string | (Omit<MentionPart, "subject"> & { readonly subject: JsonValue });
@@ -17,6 +17,18 @@ export function titleOf(text: string): string {
 
 /** The command as typed. */
 export const COMMAND = "btw";
+
+/** The command that makes a side chat a session of its own, with the new session's name after it if given. */
+export const FORK_COMMAND = "fork-btw";
+
+const FORK = new RegExp(`^\\s*/${FORK_COMMAND}(?:\\s+([\\s\\S]*))?$`);
+
+/** The name `text` gives the session it asks for (`""`: none given); `undefined` when it isn't the command. */
+export function forkAsked(text: string): string | undefined {
+	const found = FORK.exec(text);
+	if (found === null) return undefined;
+	return (found[1] ?? "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
+}
 
 /** A chip in the composer, as far as a question reads it. */
 type Chip = { readonly kind: string; readonly text?: unknown };

@@ -1,6 +1,6 @@
 {
 	"name": "@codyde/pi-roam-btw",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Ask an aside with /btw: a small side chat that knows the current thread and never touches it.",
 	"keywords": [
 		"pi-roam-plugin"
@@ -35,5 +35,13 @@
 	"repository": "github:codyde/pi-roam-btw",
 	"exports": {
 		"./btw/contract.ts": "./btw/contract.ts"
+	},
+	"files": [
+		"btw",
+		"!btw/test",
+		"docs"
+	],
+	"publishConfig": {
+		"access": "public"
 	}
 }

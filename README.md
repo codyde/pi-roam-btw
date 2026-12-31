@@ -10,15 +10,17 @@ opens beside your thread. It knows everything the thread knows so far, takes fol
 On Pi's Plugins page, choose **Add plugin** and enter:
 
 ```text
-git:github.com/codyde/pi-roam-btw
+npm:@codyde/pi-roam-btw
 ```
 
-Or from a terminal: `pi-roam plugin install git:github.com/codyde/pi-roam-btw`. It needs Pi Roam 1.12 or newer.
+Or from a terminal: `pi-roam plugin install npm:@codyde/pi-roam-btw`. To follow the repository instead of the releases, use
+`git:github.com/codyde/pi-roam-btw`. It needs Pi Roam 1.12 or newer.
 
 ## Use
 
 - `/btw <question>` opens a new aside, also while the agent is working.
 - `/btw` alone brings back the last aside of the thread.
+- `/fork-btw [name]` turns the side chat into a session of its own, with its whole history.
 - Side chats are listed below their session in the sidebar.
 
 An aside has the same tools as your thread's agent. It is told to change nothing unless you ask, but that is an

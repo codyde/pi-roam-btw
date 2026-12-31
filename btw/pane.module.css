@@ -37,6 +37,10 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
+.about a {
+	color: var(--semantic-color-text-primary);
+}
+
 .working {
 	display: flex;
 	align-items: center;

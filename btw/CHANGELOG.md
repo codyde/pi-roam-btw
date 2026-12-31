@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.0]
+
+- `/fork-btw [name]` turns a side chat into a session of its own, with its whole history.
+
 ## [0.2.0]
 
 - Side chats show below their session in the sidebar. A click opens one; × takes it off the list without deleting it.

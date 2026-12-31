@@ -15,7 +15,7 @@ import {
 	type Tx,
 } from "@earendil-works/pi-roam/v1/worker";
 import { titleOf } from "./command.ts";
-import type { Aside } from "./contract.ts";
+import { type Aside, ForkedInto } from "./contract.ts";
 import { btwPlugin } from "./plugin.ts";
 import { rowsOf } from "./rows.ts";
 
@@ -68,7 +68,7 @@ export function startAside(durable: Harness, from: ConversationKey, context: Con
 	}, context);
 }
 
-/** The newest aside started from conversation `from`. */
+/** The newest aside started from conversation `from`, but those that became sessions of their own. */
 export function latestAside(durable: Harness, from: ConversationKey, context: Context): Promise<Aside | null> {
 	return durable.commit(async (tx) => {
 		const query = { ownerConversationId: conversationId(from), order: "descending" } as const;
@@ -77,11 +77,22 @@ export function latestAside(durable: Harness, from: ConversationKey, context: Co
 			for (const { id, owner, parent } of page.items) {
 				// A subagent is owned by a task of the thread too: the task's kind tells them apart.
 				if (owner === undefined || (await tx.task(owner.taskId))?.kind !== AsideAnchor.definition.name) continue;
+				if (ForkedInto.is((await tx.scanEntries({ conversationId: id }, 1)).items[0])) continue;
 				return { conversation: conversationKey(id), after: parent?.at ?? 0 };
 			}
 			if (page.next === undefined) return null;
 			page = await tx.scanConversations(query, PAGE, page.next);
 		}
+	}, context);
+}
+
+/** Conversation `key` as an aside; `null` when it isn't one. */
+export function asideOf(durable: Harness, key: ConversationKey, context: Context): Promise<Aside | null> {
+	return durable.commit(async (tx) => {
+		const record = await tx.conversation(conversationId(key));
+		if (record?.owner === undefined) return null;
+		if ((await tx.task(record.owner.taskId))?.kind !== AsideAnchor.definition.name) return null;
+		return { conversation: key, after: record.parent?.at ?? 0 };
 	}, context);
 }
 

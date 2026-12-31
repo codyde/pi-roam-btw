@@ -3,12 +3,14 @@
 import type { JsonValue } from "@earendil-works/pi-roam/v1";
 import { inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import type { AssistantMessage, EntryRecord, LiveState } from "@earendil-works/pi-roam/v1/web";
+import { ForkedInto } from "./contract.ts";
 
-/** A row: a question, an answer's words, or the tools used between them. */
+/** A row: a question, an answer's words, the tools used between them, or the session it became. */
 export type Row = { readonly key: string } & (
 	| { readonly kind: "question"; readonly text: string }
 	| { readonly kind: "answer"; readonly text: string }
 	| { readonly kind: "tools"; readonly names: readonly string[] }
+	| { readonly kind: "forked"; readonly session: string; readonly name: string }
 );
 
 type Part = { readonly type: string; readonly text?: string };
@@ -19,6 +21,10 @@ export function rowsOf(entries: readonly EntryRecord[], after: number): Row[] {
 	for (const entry of entries) {
 		if (entry.id <= after) continue;
 		const key = String(entry.id);
+		if (ForkedInto.is(entry)) {
+			rows.push({ kind: "forked", key, ...entry.data });
+			continue;
+		}
 		const [message] = entry.model ?? [];
 		if (inputAuthor(entry) !== undefined && message?.role === "user") {
 			rows.push({ kind: "question", key, text: saidText(message.content as readonly Part[], entry) });

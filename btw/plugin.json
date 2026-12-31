@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "codyde.btw",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"title": "By the way",
 	"description": "Ask an aside with /btw: a small side chat that knows the current thread and never touches it."
 }
